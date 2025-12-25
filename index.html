@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>圣诞快乐 - Merry Christmas</title>
+    <style>
+        :root {
+            --bg-color: #0f2027;
+            --bg-gradient: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+            --tree-color: #1a472a;
+            --tree-light-color: #2d5a3f;
+            --gold: #ffd700;
+            --light-glow: rgba(255, 215, 0, 0.6);
+            --ice: rgba(224, 247, 250, 0.9);
+            --shadow: rgba(0, 0, 0, 0.38);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-gradient);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #snow-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 2;
+        }
+
+        .moon {
+            position: fixed;
+            top: 10%;
+            right: 15%;
+            width: 120px;
+            height: 120px;
+            background: #fdfcdc;
+            border-radius: 50%;
+            box-shadow: 0 0 40px #fdfcdc;
+            z-index: 5;
+        }
+
+        .music-toggle {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            z-index: 80;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 14px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .music-toggle:active {
+            transform: translateY(1px);
+        }
+
+        .music-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 0 0 rgba(255, 215, 0, 0.0);
+        }
+
+        .music-toggle[data-playing="true"] .music-dot {
+            background: #ffd60a;
+            box-shadow: 0 0 18px rgba(255, 214, 10, 0.65);
+            animation: musicPulse 0.9s ease-in-out infinite alternate;
+        }
+
+        @keyframes musicPulse {
+            0% { transform: scale(1); opacity: 0.85; }
+            100% { transform: scale(1.18); opacity: 1; }
+        }
+
+        .tree-container {
+            position: relative;
+            margin-bottom: 50px;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+            z-index: 10;
+        }
+
+        .star {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 50px;
+            color: var(--gold);
+            text-shadow: 0 0 20px var(--gold);
+            animation: twinkle 1.5s infinite alternate;
+            z-index: 20;
+        }
+
+        .tree-decor {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        .tree-layer {
+            position: relative;
+            width: 0;
+            height: 0;
+            border-left: solid transparent;
+            border-right: solid transparent;
+            border-bottom: solid var(--tree-color);
+            margin: 0 auto;
+            border-radius: 10px;
+            border-bottom-left-radius: 50% 20px;
+            border-bottom-right-radius: 50% 20px;
+        }
+
+        .layer-1 { border-left-width: 30px; border-right-width: 30px; border-bottom-width: 40px; margin-top: 0; z-index: 8; border-bottom-color: #2E7D32; }
+        .layer-2 { border-left-width: 50px; border-right-width: 50px; border-bottom-width: 60px; margin-top: -20px; z-index: 7; border-bottom-color: #2E7D32; }
+        .layer-3 { border-left-width: 70px; border-right-width: 70px; border-bottom-width: 80px; margin-top: -35px; z-index: 6; border-bottom-color: #1B5E20; }
+        .layer-4 { border-left-width: 90px; border-right-width: 90px; border-bottom-width: 100px; margin-top: -50px; z-index: 5; border-bottom-color: #2E7D32; }
+        .layer-5 { border-left-width: 110px; border-right-width: 110px; border-bottom-width: 120px; margin-top: -65px; z-index: 4; border-bottom-color: #1B5E20; }
+        .layer-6 { border-left-width: 130px; border-right-width: 130px; border-bottom-width: 140px; margin-top: -80px; z-index: 3; border-bottom-color: #2E7D32; }
+        .layer-7 { border-left-width: 150px; border-right-width: 150px; border-bottom-width: 160px; margin-top: -95px; z-index: 2; border-bottom-color: #1B5E20; }
+        .layer-8 { border-left-width: 180px; border-right-width: 180px; border-bottom-width: 180px; margin-top: -110px; z-index: 1; border-bottom-color: #0D3E10; }
+
+        .trunk {
+            width: 60px;
+            height: 80px;
+            background: #3E2723;
+            margin: -20px auto 0;
+            border-radius: 0 0 10px 10px;
+            z-index: 0;
+            position: relative;
+        }
+
+        .lights {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff0000;
+            box-shadow: 0 0 10px #ff0000;
+            animation: flash 2s infinite;
+        }
+
+        .ornament {
+            position: absolute;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 30;
+            box-shadow: 0 10px 22px rgba(0,0,0,0.26);
+            will-change: transform, opacity, filter;
+            animation: ornamentPulse 1.6s ease-in-out infinite;
+            filter: saturate(1.1);
+        }
+
+        @keyframes ornamentPulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.85; }
+            100% { transform: translate(-50%, -50%) scale(1.14); opacity: 1; }
+        }
+
+        .greeting {
+            position: absolute;
+            top: 40%;
+            width: 100%;
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 0, 0, 0.5);
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .greeting h1 {
+            font-family: 'Great Vibes', cursive, serif;
+            font-size: 5rem;
+            margin: 0;
+            font-weight: normal;
+            background: linear-gradient(to right, #fff, #ffd700, #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s infinite linear;
+        }
+
+        .greeting p {
+            font-size: 2rem;
+            margin-top: 10px;
+            letter-spacing: 5px;
+            color: #eee;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.8; transform: translateX(-50%) scale(1); }
+            100% { opacity: 1; transform: translateX(-50%) scale(1.2); text-shadow: 0 0 40px var(--gold); }
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(to top, #fff, #e0f7fa 80%, transparent);
+            border-radius: 50% 50% 0 0 / 20% 20% 0 0;
+            transform: scaleX(1.5);
+            z-index: 6;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&display=swap');
+        
+        .cn-text {
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+
+        .poetic-text {
+            font-family: 'Zhi Mang Xing', cursive;
+            font-size: 1.8rem;
+            margin-top: 15px;
+            color: #ffd700;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+            opacity: 0;
+            animation: fadeIn 2s ease-in-out forwards 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .bg-star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: starTwinkle var(--duration) ease-in-out infinite;
+            animation-delay: var(--delay);
+        }
+
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 0.8; transform: scale(1.2); }
+        }
+
+        .shooting-star {
+            position: fixed;
+            top: -50px;
+            left: 50%;
+            width: 120px;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,1));
+            filter: drop-shadow(0 0 4px white);
+            opacity: 0;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .footer-text {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            width: auto;
+            text-align: right;
+            color: #000;
+            font-family: 'Great Vibes', 'Zhi Mang Xing', cursive;
+            font-size: 1rem;
+            z-index: 100;
+            text-shadow: 
+                0 0 5px #fff,
+                0 0 10px #fff,
+                0 0 20px #ffd700;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="snow-canvas"></canvas>
+    <button class="music-toggle" type="button" aria-label="音乐开关" data-playing="false">
+        <span class="music-dot" aria-hidden="true"></span>
+        <span>音乐</span>
+    </button>
+
+    <div class="scene">
+        <div class="stars"></div>
+        <div class="shooting-star"></div>
+        
+        <div class="moon"></div>
+        
+        <div class="greeting">
+            <h1>Merry Christmas</h1>
+            <p class="cn-text">圣诞快乐</p>
+        </div>
+
+        <div class="footer-text">To. 张慕昀</div>
+
+        <div class="tree-container">
+            <div class="star">★</div>
+            <div class="tree-layer layer-1"></div>
+            <div class="tree-layer layer-2"></div>
+            <div class="tree-layer layer-3"></div>
+            <div class="tree-layer layer-4"></div>
+            <div class="tree-layer layer-5"></div>
+            <div class="tree-layer layer-6"></div>
+            <div class="tree-layer layer-7"></div>
+            <div class="tree-layer layer-8"></div>
+            <div class="trunk"></div>
+            <div class="tree-decor" aria-hidden="true"></div>
+        </div>
+
+        <div class="ground"></div>
+
+    </div>
+
+    <script>
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const rand = (min, max) => min + Math.random() * (max - min);
+
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = 0;
+        let height = 0;
+        let dpr = 1;
+
+        let flakes = [];
+        let wind = 0;
+        let windTarget = 0;
+        let lastT = performance.now();
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = clamp(window.devicePixelRatio || 1, 1, 2);
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const targetCount = clamp(Math.floor((width * height) / 2200), 380, 900);
+            const next = [];
+            for (let i = 0; i < targetCount; i++) {
+                const reuse = flakes[i];
+                next.push(reuse || createFlake(true));
+            }
+            flakes = next;
+        }
+
+        function createFlake(randomY) {
+            const r = rand(0.9, 4.6);
+            const depth = rand(0.35, 1.0);
+            const speed = (0.35 + depth * 1.65) * (1 + (r / 4.6) * 0.6);
+            return {
+                x: rand(0, width),
+                y: randomY ? rand(0, height) : -rand(20, 200),
+                r,
+                depth,
+                speed,
+                wobble: rand(0.7, 2.2),
+                phase: rand(0, Math.PI * 2),
+                alpha: rand(0.35, 0.92),
+            };
+        }
+
+        let mouseX = -999;
+        let mouseY = -999;
+        window.addEventListener('mousemove', e => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function drawSnowFrame(t) {
+            const dt = clamp((t - lastT) / 16.6667, 0.2, 2.4);
+            lastT = t;
+
+            windTarget += rand(-0.06, 0.06);
+            windTarget = clamp(windTarget, -1.2, 1.2);
+            wind += (windTarget - wind) * 0.012;
+
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                f.y += f.speed * dt * 2.2;
+                f.phase += 0.008 * dt;
+                
+                // Mouse interaction
+                const dx = f.x - mouseX;
+                const dy = f.y - mouseY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 150) {
+                    const force = (150 - dist) / 150;
+                    const angle = Math.atan2(dy, dx);
+                    f.x += Math.cos(angle) * force * 5 * dt;
+                    f.y += Math.sin(angle) * force * 5 * dt;
+                }
+
+                f.x += (wind * (0.8 + f.depth * 1.2) + Math.sin(f.phase + f.y * 0.01) * f.wobble) * dt;
+
+                if (f.y > height + 10) {
+                    flakes[i] = createFlake(false);
+                    continue;
+                }
+                if (f.x < -60) f.x = width + 60;
+                if (f.x > width + 60) f.x = -60;
+
+                ctx.beginPath();
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            requestAnimationFrame(drawSnowFrame);
+        }
+
+        function rebuildTreeLights() {
+            const treeContainer = document.querySelector('.tree-container');
+            const decorLayer = treeContainer?.querySelector('.tree-decor');
+            const layers = document.querySelectorAll('.tree-layer');
+            if (!treeContainer || !decorLayer || !layers.length) return;
+
+            decorLayer.replaceChildren();
+            const containerRect = treeContainer.getBoundingClientRect();
+            const colors = [
+                '#ff3b30', '#ff2d55', '#ff9f0a', '#ffd60a',
+                '#34c759', '#00c7be', '#32ade6', '#0a84ff',
+                '#bf5af2', '#ffffff'
+            ];
+
+            const createLight = (x, y, size, color, isBulb) => {
+                const el = document.createElement('div');
+                el.className = 'ornament';
+                el.style.left = (x - containerRect.left) + 'px';
+                el.style.top = (y - containerRect.top) + 'px';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.background = isBulb
+                    ? `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), ${color} 45%, rgba(0,0,0,0.25) 100%)`
+                    : color;
+                const glow = isBulb ? 18 : 10;
+                el.style.boxShadow = `0 0 ${glow}px ${color}, 0 0 ${glow * 2}px rgba(255,255,255,0.18)`;
+                el.style.animationDuration = rand(0.9, 1.9) + 's';
+                decorLayer.appendChild(el);
+            };
+
+            layers.forEach((layer, index) => {
+                const rect = layer.getBoundingClientRect();
+                const count = 10 + index * 6;
+                const bulbs = 2 + Math.floor(index / 2);
+
+                for (let i = 0; i < count; i++) {
+                    const t = rand(0.18, 0.95);
+                    const centerX = rect.left + rect.width / 2;
+                    const halfWidth = (rect.width / 2) * (1 - t);
+                    const x = centerX + rand(-halfWidth, halfWidth);
+                    const y = rect.top + rect.height * t;
+                    const size = rand(3.6, 6.2) * (0.8 + index * 0.04);
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    createLight(x, y, size, color, false);
+                }
+
+                for (let i = 0; i < bulbs; i++) {
+                    const t = rand(0.28, 0.88);
+                    const centerX = rect.left + rect.width / 2;
+                    const halfWidth = (rect.width / 2) * (1 - t);
+                    const x = centerX + rand(-halfWidth, halfWidth);
+                    const y = rect.top + rect.height * t;
+                    const size = rand(8, 12) * (0.86 + index * 0.05);
+                    const color = colors[Math.floor(Math.random() * (colors.length - 1))];
+                    createLight(x, y, size, color, true);
+                }
+            });
+        }
+
+        let audioCtx = null;
+        let musicTimer = null;
+        let musicPlaying = false;
+        let musicNextTime = 0;
+        let musicStep = 0;
+
+        function midiToFreq(midi) {
+            return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        }
+
+        function playBellNote(ctx, freq, time, dur, velocity) {
+            const t = time;
+            const v = velocity || 0.5;
+            
+            // Main oscillator (Sine)
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, t);
+            
+            // Overtone (Triangle) for "bell" character
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, t);
+            osc2.detune.setValueAtTime(5, t); // Slight detune
+            
+            // Attack/Decay envelope
+            gain1.gain.setValueAtTime(0, t);
+            gain1.gain.linearRampToValueAtTime(v, t + 0.02);
+            gain1.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.5);
+            
+            gain2.gain.setValueAtTime(0, t);
+            gain2.gain.linearRampToValueAtTime(v * 0.3, t + 0.02);
+            gain2.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.5); // Shorter decay for overtone
+            
+            // Connect
+            osc1.connect(gain1);
+            osc2.connect(gain2);
+            
+            // Simple Reverb (Delay)
+            if (!ctx.echoDelay) {
+                ctx.echoDelay = ctx.createDelay();
+                ctx.echoDelay.delayTime.value = 0.3;
+                ctx.echoFeedback = ctx.createGain();
+                ctx.echoFeedback.gain.value = 0.3;
+                ctx.echoDelay.connect(ctx.echoFeedback);
+                ctx.echoFeedback.connect(ctx.echoDelay);
+                ctx.echoFeedback.connect(ctx.destination);
+            }
+            
+            gain1.connect(ctx.destination);
+            gain1.connect(ctx.echoDelay);
+            gain2.connect(ctx.destination);
+            
+            osc1.start(t);
+            osc2.start(t);
+            osc1.stop(t + dur * 2);
+            osc2.stop(t + dur * 2);
+        }
+
+        function startMusic() {
+            const ctx = ensureAudio();
+            if (ctx.state === 'suspended') ctx.resume();
+            if (musicPlaying) return;
+            musicPlaying = true;
+            const btn = document.querySelector('.music-toggle');
+            if (btn) btn.setAttribute('data-playing', 'true');
+
+            const tempo = 160; // Faster for Jingle Bells
+            const beat = 60 / tempo;
+            
+            // Jingle Bells Chorus
+            // MIDI: C4=60, D4=62, E4=64, F4=65, G4=67, A4=69
+            const phrase = [
+                // E E E
+                [64, 1], [64, 1], [64, 2],
+                // E E E
+                [64, 1], [64, 1], [64, 2],
+                // E G C D E
+                [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+                // F F F F F
+                [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1],
+                // E E E E E
+                [64, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
+                // E D D E D G
+                [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
+                
+                // Repeat first part
+                // E E E
+                [64, 1], [64, 1], [64, 2],
+                // E E E
+                [64, 1], [64, 1], [64, 2],
+                // E G C D E
+                [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
+                // F F F F F
+                [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1],
+                // E E E E E
+                [64, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5],
+                // G G F D C
+                [67, 1], [67, 1], [65, 1], [62, 1], [60, 4]
+            ];
+
+            musicNextTime = ctx.currentTime + 0.1;
+            musicStep = 0;
+
+            const scheduleAhead = 0.2;
+            const tick = () => {
+                if (!musicPlaying) return;
+                while (musicNextTime < ctx.currentTime + scheduleAhead) {
+                    const [midi, beats] = phrase[musicStep % phrase.length];
+                    const freq = midiToFreq(midi);
+                    const dur = beat * beats;
+                    
+                    // Main note
+                    playBellNote(ctx, freq, musicNextTime, dur, 0.3);
+                    
+                    // Bass note (Root of chord) on beat 1 of measure (simplified)
+                    if (musicStep % 4 === 0) {
+                         // Simple harmony logic
+                         let bassMidi = 48; // C3
+                         if (midi === 65) bassMidi = 53; // F3 for F chord
+                         if (midi === 67 || midi === 62) bassMidi = 55; // G3 for G chord
+                         playBellNote(ctx, midiToFreq(bassMidi), musicNextTime, dur * 2, 0.2);
+                    }
+                    
+                    musicNextTime += dur;
+                    musicStep++;
+                }
+                musicTimer = window.setTimeout(tick, 30);
+            };
+            tick();
+        }
+
+        function stopMusic() {
+            musicPlaying = false;
+            if (musicTimer) window.clearTimeout(musicTimer);
+            musicTimer = null;
+            const btn = document.querySelector('.music-toggle');
+            if (btn) btn.setAttribute('data-playing', 'false');
+        }
+
+        function toggleMusic() {
+            if (musicPlaying) stopMusic();
+            else startMusic();
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            rebuildTreeLights();
+        });
+
+        resizeCanvas();
+        rebuildTreeLights();
+        requestAnimationFrame(drawSnowFrame);
+
+        const musicBtn = document.querySelector('.music-toggle');
+        if (musicBtn) musicBtn.addEventListener('click', toggleMusic);
+        window.addEventListener('keydown', (e) => {
+            if (e.key && e.key.toLowerCase() === 'm') toggleMusic();
+        });
+
+        // Try auto-play
+        function tryAutoPlay() {
+            // First try immediately
+            startMusic();
+            
+            // Check if blocked
+            if (audioCtx && audioCtx.state === 'suspended') {
+                const resumeAndPlay = () => {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    if (!musicPlaying) startMusic();
+                    
+                    // Cleanup listeners
+                    ['click', 'keydown', 'touchstart'].forEach(e => 
+                        document.removeEventListener(e, resumeAndPlay)
+                    );
+                };
+                
+                ['click', 'keydown', 'touchstart'].forEach(e => 
+                    document.addEventListener(e, resumeAndPlay, { once: true, capture: true })
+                );
+            }
+        }
+        tryAutoPlay();
+
+        function createStars() {
+            const container = document.querySelector('.stars');
+            if (!container) return;
+            const count = 50;
+            for (let i = 0; i < count; i++) {
+                const star = document.createElement('div');
+                star.className = 'bg-star';
+                const size = rand(1, 3);
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = rand(0, 100) + '%';
+                star.style.top = rand(0, 100) + '%';
+                star.style.setProperty('--duration', rand(2, 5) + 's');
+                star.style.setProperty('--delay', rand(0, 5) + 's');
+                container.appendChild(star);
+            }
+        }
+        
+        function animateShootingStar() {
+            const star = document.querySelector('.shooting-star');
+            if (!star) return;
+            
+            const trigger = () => {
+                star.style.left = rand(20, 80) + '%';
+                star.style.top = rand(0, 30) + '%';
+                star.style.animation = 'none';
+                star.offsetHeight; // trigger reflow
+                star.style.animation = 'shoot 2s linear forwards';
+                
+                setTimeout(trigger, rand(8000, 20000));
+            };
+            
+            setTimeout(trigger, 2000);
+        }
+
+        createStars();
+        animateShootingStar();
+
+    </script>
+</body>
+</html>
